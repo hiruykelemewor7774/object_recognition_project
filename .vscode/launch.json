@@ -1,0 +1,11 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    { "name": "Run main.py (full experiment)", "type": "debugpy", "request": "launch", "program": "${workspaceFolder}/main.py", "console": "integratedTerminal", "cwd": "${workspaceFolder}" },
+    { "name": "Run main.py (fast: small subset, no CNN)", "type": "debugpy", "request": "launch", "program": "${workspaceFolder}/main.py", "args": ["--train-per-class", "300", "--test-per-class", "100", "--skip-cnn"], "console": "integratedTerminal", "cwd": "${workspaceFolder}" },
+    { "name": "Self-test (check_project.py)", "type": "debugpy", "request": "launch", "program": "${workspaceFolder}/tests/check_project.py", "console": "integratedTerminal", "cwd": "${workspaceFolder}" },
+    { "name": "Validate results", "type": "debugpy", "request": "launch", "program": "${workspaceFolder}/tests/validate_outputs.py", "console": "integratedTerminal", "cwd": "${workspaceFolder}" },
+    { "name": "Create slides", "type": "debugpy", "request": "launch", "program": "${workspaceFolder}/presentation/make_slides.py", "console": "integratedTerminal", "cwd": "${workspaceFolder}" },
+    { "name": "Create dashboard", "type": "debugpy", "request": "launch", "program": "${workspaceFolder}/dashboard/make_dashboard.py", "console": "integratedTerminal", "cwd": "${workspaceFolder}" }
+  ]
+}
