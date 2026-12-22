@@ -28,7 +28,7 @@
 
 ## Abstract
 
-This report studies how edge information supports object recognition. Using three classes of the CIFAR-10 image dataset (airplane, automobile and bird; 4,500 training and 1,500 test images), we implement a full image-processing pipeline consisting of resizing, grayscale conversion, Gaussian noise reduction, and three edge detectors (Canny, Sobel and Laplacian). Histogram of Oriented Gradients (HOG) features are extracted and used to train two traditional machine-learning classifiers, a Support Vector Machine (SVM) and k-Nearest Neighbours (KNN). A small Convolutional Neural Network (CNN) is trained directly on the colour images for comparison. On the held-out test set the CNN reached an accuracy of 86.93 %, the SVM 84.67 % and KNN 78.60 %. A feature ablation showed that HOG computed on a binary Canny edge map alone (82.33 %) retains most of the accuracy of HOG computed on the grayscale image (84.73 %), while Gaussian blurring had no measurable effect (84.67 %). Most errors of all models were confusions between airplanes and birds. All numbers in this report were produced by the accompanying code with a fixed random seed; the limitations of a single run on a small three-class subset are discussed.
+This report studies how edge information supports object recognition. Using three classes of the CIFAR-10 image dataset (airplane, automobile and bird; 4,500 training and 1,500 test images), we implement a full image-processing pipeline consisting of resizing, grayscale conversion, Gaussian noise reduction, and three edge detectors (Canny, Sobel and Laplacian). Histogram of Oriented Gradients (HOG) features are extracted and used to train two traditional machine-learning classifiers, a Support Vector Machine (SVM) and k-Nearest Neighbours (KNN). A small Convolutional Neural Network (CNN) is trained directly on the colour images for comparison. On the held-out test set the CNN reached an accuracy of 87.87 %, the SVM 84.73 % and KNN 76.20 %. A feature ablation showed that HOG computed on a binary Canny edge map alone (82.47 %) retains most of the accuracy of HOG computed on the grayscale image (85.47 %), while Gaussian blurring did not improve the SVM result (84.73 % with blur). Most errors of all models were confusions between airplanes and birds. All numbers in this report were produced by the accompanying code with a fixed random seed; the limitations of a single run on a small three-class subset are discussed.
 
 **Keywords:** edge detection, Canny, Sobel, Laplacian, HOG, SVM, KNN, convolutional neural network, CIFAR-10, object recognition.
 
@@ -198,9 +198,7 @@ Edges describe the silhouette and internal structure of an object. An automobile
 | bird (2) | 1,500 | 500 |
 | **Total** | **4,500** | **1,500** |
 
-The images were drawn at random (seed 42) from the official training split (5,000 per class) and the official test split (1,000 per class), so the test images are never used for training. All classes are balanced. Image inspection (Section 9) confirmed the array shapes (4,500×32×32×3 and 1,500×32×32×3), the data type (unsigned 8-bit integers), the pixel range (0–255) and a mean pixel value of 126.33 in the training set.
-
-**Important note on the data source.** In the environment where the reported results were generated, the official download server of CIFAR-10 was not reachable, so a GitHub copy of CIFAR-10 stored as individual JPEG image files (repository *YoongiKim/CIFAR-10-images*; same class sizes as the official data: 5,000 training and 1,000 test images per class) was used. JPEG storage adds slight compression artefacts compared with the lossless official files, which could change gradient-based features marginally. The code of this project downloads the official archive through Keras by default; results obtained that way may therefore differ slightly from the numbers reported here (Section 15).
+The images were drawn at random (seed 42) from the official training split (5,000 per class) and the official test split (1,000 per class), so the test images are never used for training. All classes are balanced. Image inspection (Section 9) confirmed the array shapes (4,500×32×32×3 and 1,500×32×32×3), the data type (unsigned 8-bit integers), the pixel range (0–255) and a mean pixel value of 126.25 in the training set. The data were downloaded from the official CIFAR-10 archive through Keras.
 
 ![Figure 1. Sample images of the three classes (original 32×32 RGB).](../outputs/images/01_dataset_samples.png)
 
@@ -219,7 +217,7 @@ CIFAR-10 subset (32x32 RGB)
 
 **Experimental protocol.** (1) The random seed is fixed to 42 for data sampling, scikit-learn and TensorFlow. (2) Hyper-parameters are chosen **only** with 3-fold cross-validation on the training set (SVM: C ∈ {1, 10}; KNN: k ∈ {3, 5, 7, 9}) or with a validation split (CNN). (3) The test set is used once per model for the final scores. (4) The SVM and KNN are refit on the complete training set after tuning. (5) The CNN is trained on 85 % of the training images (3,825) and validated on the remaining 15 % (675, stratified); this means the CNN saw slightly fewer training images than the SVM and KNN. (6) The main feature pipeline (HOG on blurred grayscale images) was fixed in advance, before the ablation study of Section 12.3 was run.
 
-**Software.** Python 3.12; NumPy, Pandas, OpenCV, scikit-image (HOG), scikit-learn (SVM, KNN, metrics), TensorFlow 2.22 / Keras 3 (CNN), Matplotlib and Seaborn (figures). The code is organised in the modules `dataset_loader`, `preprocessing`, `edge_detection`, `feature_extraction`, `svm_model`, `knn_model`, `cnn_model`, `evaluation` and `visualization`.
+**Software.** Google Colab (CPU); Python 3.13; NumPy, Pandas, OpenCV, scikit-image (HOG), scikit-learn 1.6.1 (SVM, KNN, metrics), TensorFlow 2.22.0 / Keras 3.15.1 (CNN), Matplotlib and Seaborn (figures). The code is organised in the modules `dataset_loader`, `preprocessing`, `edge_detection`, `feature_extraction`, `svm_model`, `knn_model`, `cnn_model`, `evaluation` and `visualization`.
 
 ## 9. Image Preprocessing
 
@@ -232,7 +230,7 @@ CIFAR-10 subset (32x32 RGB)
 | 3 | Resizing | 32×32 → 64×64, bicubic interpolation | Give the gradient and HOG operators more pixels; HOG cells of 8×8 pixels then cover small image regions |
 | 4 | RGB visualisation | Matplotlib (Figure 1, Figure 2) | Visual verification |
 | 5 | Grayscale conversion | $Y=0.299R+0.587G+0.114B$ | Edges depend on brightness change; reduces data by factor 3 |
-| 6 | Noise reduction | Gaussian blur, 5×5 kernel, σ = 1 | Suppress noise and JPEG/pixel artefacts before differentiation |
+| 6 | Noise reduction | Gaussian blur, 5×5 kernel, σ = 1 | Suppress noise and pixel-level artefacts before differentiation |
 | 7 | Canny edge detection | Otsu-based thresholds (low = ½·high) | Thin binary edges |
 | 8 | Sobel edge detection | 3×3 kernels, gradient magnitude | Comparison; graded edge strength |
 | 9 | HOG feature extraction | 9 orientations, 8×8 cells, 2×2 blocks | Fixed-length feature vector |
@@ -245,16 +243,16 @@ The CNN works on the original 32×32 colour images, because a CNN learns its own
 
 ### 9.1 Edge detection experiment (Lab 9)
 
-For the same image the six stages (original, grayscale, Gaussian blur, Canny, Sobel, Laplacian) are shown side by side. Edge detectors are applied to the blurred grayscale image. Figure 3 shows one image per class; the individual six-panel figures for each class are saved as `outputs/images/05_edge_detection_<class>.png`. The images shown are the first image of each class in the shuffled training set (a fixed, not hand-picked, rule); the bird example is a cluttered image with a frame, which is useful because it exposes how the detectors react to texture.
+For the same image the six stages (original, grayscale, Gaussian blur, Canny, Sobel, Laplacian) are shown side by side. Edge detectors are applied to the blurred grayscale image. Figure 3 shows one image per class; the individual six-panel figures for each class are saved as `outputs/images/05_edge_detection_<class>.png`. The images shown are the first image of each class in the shuffled training set (a fixed, not hand-picked, rule).
 
 ![Figure 3. Original, grayscale, Gaussian blur, Canny, Sobel and Laplacian results for one image of each class.](../outputs/images/06_edge_detection_all_classes.png)
 
 **Observations.**
 
-* **Canny** produces thin, binary contours. On the airplane it follows the fuselage and horizon lines; on the cluttered bird it also outlines the picture frame and many texture patches, showing that edge detectors cannot distinguish an object boundary from background texture.
-* **Sobel** produces smooth, graded and thick responses; strong object outlines are bright and weak texture is dim, so the important structure is easy to see, but no binary decision is made.
-* **Laplacian** is the noisiest: it produces many thin, fragmented lines in textured regions (clearly visible on the automobile and the bird) and responds to small intensity fluctuations that the other two methods suppress. This confirms the expected high noise sensitivity of second-derivative operators.
-* **Edge density.** The proportion of pixels marked as edge by Canny, averaged over the 1,500 training images of each class, was 0.086 ± 0.036 for airplanes, 0.149 ± 0.033 for automobiles and 0.105 ± 0.047 for birds (mean ± standard deviation; `outputs/results/edge_statistics.csv`). Automobile images are therefore on average noticeably "edgier", whereas the airplane and bird distributions overlap strongly.
+* **Canny** produces thin, binary contours. It follows strong object outlines but also responds to background texture, showing that an edge detector cannot distinguish an object boundary from background detail.
+* **Sobel** produces smooth, graded and thick responses; strong outlines are bright and weak texture is dim, so the important structure is easy to see, but no binary decision is made.
+* **Laplacian** is the most sensitive to noise: it produces many thin, fragmented responses in textured regions, as expected of a second-derivative operator.
+* **Edge density.** The proportion of pixels marked as edge by Canny, averaged over the 1,500 training images of each class, was 0.087 ± 0.037 for airplanes, 0.147 ± 0.030 for automobiles and 0.106 ± 0.047 for birds (mean ± standard deviation; `outputs/results/edge_statistics.csv`). Automobile images are therefore on average noticeably "edgier", whereas the airplane and bird distributions overlap strongly.
 
 ![Figure 4. Effect of Gaussian blur (before and after).](../outputs/images/04_gaussian_blur_comparison.png)
 
@@ -268,7 +266,7 @@ For the same image the six stages (original, grayscale, Gaussian blur, Canny, So
 
 ### 11.1 SVM and KNN
 
-Both classifiers are scikit-learn pipelines: *StandardScaler → classifier*. The SVM uses an RBF kernel with `gamma="scale"` and C selected from {1, 10}; the KNN uses distance-weighted voting and k selected from {3, 5, 7, 9}. Cross-validation on the training set selected **C = 10** for the SVM (cross-validated accuracy 82.36 %) and **k = 9** for KNN (cross-validated accuracy 78.76 %).
+Both classifiers are scikit-learn pipelines: *StandardScaler → classifier*. The SVM uses an RBF kernel with `gamma="scale"` and C selected from {1, 10}; the KNN uses distance-weighted voting and k selected from {3, 5, 7, 9}. Cross-validation on the training set selected **C = 10** for the SVM (cross-validated accuracy 83.89 %) and **k = 7** for KNN (cross-validated accuracy 76.67 %).
 
 ### 11.2 CNN
 
@@ -288,7 +286,7 @@ Both classifiers are scikit-learn pipelines: *StandardScaler → classifier*. Th
 | 9 | Dropout (rate 0.5) | 128 | 0 |
 | 10 | Dense, 3 units, softmax | 3 | 387 |
 
-Training settings: Adam optimiser (Kingma & Ba, 2015), sparse categorical cross-entropy loss, batch size 64, at most 20 epochs, *early stopping* on validation loss with patience 5 and restoration of the best weights. Training stopped after 16 epochs and the weights of **epoch 11** (lowest validation loss, 0.3302) were restored.
+Training settings: Adam optimiser (Kingma & Ba, 2015), sparse categorical cross-entropy loss, batch size 64, at most 20 epochs, *early stopping* on validation loss with patience 5 and restoration of the best weights. Training stopped after 19 epochs and the weights of **epoch 14** (lowest validation loss, 0.3777) were restored.
 
 ![Figure 6. CNN architecture used in this project.](../outputs/graphs/cnn_architecture.png)
 
@@ -296,7 +294,7 @@ Training settings: Adam optimiser (Kingma & Ba, 2015), sparse categorical cross-
 
 ![Figure 8. Training and validation loss of the CNN.](../outputs/graphs/cnn_loss_curve.png)
 
-**Learning curves.** Training accuracy rose steadily from 59.3 % (epoch 1) to 95.2 % (epoch 16), while validation accuracy increased to about 86 % by epoch 6 and then stayed roughly constant between 84.7 % and 87.4 %. Training loss continued to fall (0.895 → 0.128), but validation loss stopped improving around epoch 7–11 and rose slightly afterwards (0.330 at epoch 11, 0.396 at epoch 16). This widening gap is the classic signature of **over-fitting** and explains why early stopping was useful. Computation times on the single-CPU-core machine used for the experiment were: HOG extraction for all 6,000 images 3.8 s, SVM tuning and training 61.4 s, KNN 4.4 s, CNN 53.3 s.
+**Learning curves.** Training accuracy rose from 59.3 % (epoch 1) to 96.3 % (epoch 19). Validation accuracy reached 84.6 % by epoch 6 and afterwards stayed between 83.9 % and 87.4 %. Training loss continued to fall (0.882 → 0.101), but validation loss changed little after about epoch 8, reached its minimum at epoch 14 (0.378) and was higher at the end (0.475 at epoch 19). This widening gap is the classic signature of **over-fitting** and explains why early stopping was useful. Computation times in this run were: HOG extraction for all 6,000 images 10.6 s, SVM tuning and training 115.5 s, KNN 7.4 s, CNN 180.6 s.
 
 ## 12. Experimental Results
 
@@ -308,11 +306,11 @@ All values below are measured on the 1,500 test images that were not used for tr
 
 | Model | Input features | Accuracy | Precision | Recall | F1-score |
 |---|---|---|---|---|---|
-| SVM (RBF, C = 10) | HOG (1,764) | 0.8467 | 0.8470 | 0.8467 | 0.8466 |
-| KNN (k = 9, distance weights) | HOG (1,764) | 0.7860 | 0.8008 | 0.7860 | 0.7844 |
-| CNN (3 conv blocks) | RGB pixels (32×32×3) | **0.8693** | **0.8706** | **0.8693** | **0.8697** |
+| SVM (RBF, C = 10) | HOG (1,764) | 0.8473 | 0.8481 | 0.8473 | 0.8476 |
+| KNN (k = 7, distance weights) | HOG (1,764) | 0.7620 | 0.7951 | 0.7620 | 0.7551 |
+| CNN (3 conv blocks) | RGB pixels (32×32×3) | **0.8787** | **0.8792** | **0.8787** | **0.8788** |
 
-The number of correctly classified test images was 1,304 for the CNN, 1,270 for the SVM and 1,179 for KNN (out of 1,500).
+The number of correctly classified test images was 1,318 for the CNN, 1,271 for the SVM and 1,143 for KNN (out of 1,500).
 
 ![Figure 9. Comparison of the three models.](../outputs/graphs/model_comparison.png)
 
@@ -322,9 +320,9 @@ The number of correctly classified test images was 1,304 for the CNN, 1,270 for 
 
 | Model | Airplane (P / R / F1) | Automobile (P / R / F1) | Bird (P / R / F1) |
 |---|---|---|---|
-| SVM (HOG) | 0.826 / 0.790 / 0.808 | 0.906 / 0.902 / 0.904 | 0.809 / 0.848 / 0.828 |
-| KNN (HOG) | 0.816 / 0.620 / 0.705 | 0.905 / 0.856 / 0.880 | 0.682 / 0.882 / 0.769 |
-| CNN (RGB) | 0.818 / 0.862 / 0.839 | 0.919 / 0.902 / 0.910 | 0.876 / 0.844 / 0.860 |
+| SVM (HOG) | 0.804 / 0.802 / 0.803 | 0.909 / 0.880 / 0.894 | 0.832 / 0.860 / 0.846 |
+| KNN (HOG) | 0.853 / 0.512 / 0.640 | 0.892 / 0.842 / 0.866 | 0.640 / 0.932 / 0.759 |
+| CNN (RGB) | 0.831 / 0.858 / 0.845 | 0.924 / 0.924 / 0.924 | 0.882 / 0.854 / 0.868 |
 
 ### 12.3 Effect of preprocessing and edge information (ablation)
 
@@ -334,9 +332,9 @@ To see how preprocessing influences classification, the same SVM (C fixed at 10,
 
 | Feature set | Accuracy | Precision | Recall | F1-score |
 |---|---|---|---|---|
-| HOG on grayscale image (no blur) | 0.8473 | 0.8480 | 0.8473 | 0.8474 |
-| HOG on blurred grayscale image (**main pipeline**) | 0.8467 | 0.8470 | 0.8467 | 0.8466 |
-| HOG on the binary Canny edge map | 0.8233 | 0.8223 | 0.8233 | 0.8226 |
+| HOG on grayscale image (no blur) | 0.8547 | 0.8570 | 0.8547 | 0.8553 |
+| HOG on blurred grayscale image (**main pipeline**) | 0.8473 | 0.8481 | 0.8473 | 0.8476 |
+| HOG on the binary Canny edge map | 0.8247 | 0.8253 | 0.8247 | 0.8248 |
 
 ![Figure 10. Effect of the feature pipeline on SVM accuracy.](../outputs/graphs/feature_ablation.png)
 
@@ -348,9 +346,9 @@ To see how preprocessing influences classification, the same SVM (C fixed at 10,
 
 | | SVM: airplane | SVM: automobile | SVM: bird | KNN: airplane | KNN: automobile | KNN: bird | CNN: airplane | CNN: automobile | CNN: bird |
 |---|---|---|---|---|---|---|---|---|---|
-| **True airplane** | 395 | 29 | 76 | 310 | 27 | 163 | 431 | 23 | 46 |
-| **True automobile** | 25 | 451 | 24 | 29 | 428 | 43 | 35 | 451 | 14 |
-| **True bird** | 58 | 18 | 424 | 41 | 18 | 441 | 61 | 17 | 422 |
+| **True airplane** | 401 | 30 | 69 | 256 | 41 | 203 | 429 | 29 | 42 |
+| **True automobile** | 42 | 440 | 18 | 20 | 421 | 59 | 23 | 462 | 15 |
+| **True bird** | 56 | 14 | 430 | 24 | 10 | 466 | 64 | 9 | 427 |
 
 ![Figure 11. Confusion matrix of the SVM (counts and row-normalised).](../outputs/confusion_matrices/confusion_matrix_svm.png)
 
@@ -362,33 +360,33 @@ To see how preprocessing influences classification, the same SVM (C fixed at 10,
 
 ## 14. Discussion
 
-**Which model performed best?** The CNN obtained the highest scores (accuracy 86.93 %), followed by the SVM (84.67 %) and KNN (78.60 %). The difference between CNN and SVM is 2.3 percentage points (34 images). With 1,500 test images the sampling uncertainty of an accuracy near 85 % is roughly ±1.8 percentage points (95 % normal approximation, computed by us from the binomial formula, not by the program), and we ran each model only once, so **the advantage of the CNN over the SVM is small and we cannot claim it is statistically significant**; a paired test (for example McNemar's test) or repeated runs with different seeds would be needed. The 6–8 point gap between KNN and the other two models is larger than this uncertainty and is more convincing.
+**Which model performed best?** The CNN obtained the highest scores (accuracy 87.87 %), followed by the SVM (84.73 %) and KNN (76.20 %). The difference between CNN and SVM is 3.1 percentage points (47 images). With 1,500 test images the sampling uncertainty of a single accuracy near 85 % is roughly ±1.8 percentage points (95 % normal approximation from the binomial formula, not computed by the program), and each model was run only once. The CNN's advantage is therefore modest, and **we have not tested whether it is statistically significant**; a paired test (for example McNemar's test) or repeated runs with different seeds would be needed. The gap of about 9 to 12 points between KNN and the other two models is much larger than this uncertainty.
 
-**Why did the models differ?** The following explanations are consistent with the observations but were not isolated by dedicated experiments, so they should be read as interpretations. (1) *CNN versus HOG models:* the CNN learns filters tuned to this particular task and also uses colour, whereas HOG on a grayscale image discards colour completely; colour is informative here (blue sky for airplanes, green or brown surroundings for many birds). (2) *SVM versus KNN:* the SVM learns a global decision boundary with a margin and uses all training images to define it, while KNN relies on raw distances in a 1,764-dimensional space, where distances between images become less discriminative; KNN consequently labelled 163 of the 500 airplanes as birds, and its bird precision (0.682) was the lowest score in the experiment. (3) The best hyper-parameters of both traditional models lay at the *edge* of the small grids that we searched (C = 10, k = 9), so larger values might have improved them slightly.
+**Why did the models differ?** The following explanations are consistent with the observations but were not isolated by dedicated experiments, so they should be read as interpretations. (1) *CNN versus HOG models:* the CNN learns filters tuned to this particular task and also uses colour, whereas HOG on a grayscale image discards colour completely; colour is likely to be informative here (blue sky for airplanes, green or brown surroundings for many birds). (2) *SVM versus KNN:* the SVM learns a global decision boundary with a margin, while KNN relies on raw distances in a 1,764-dimensional space, where distances between images become less discriminative; KNN consequently labelled 203 of the 500 airplanes as birds, and its airplane recall (0.512) was the lowest score in the experiment. (3) The selected SVM parameter (C = 10) lay at the edge of the small grid that we searched, so a larger value might have improved the SVM slightly.
 
-**Where were the errors?** For every model the most frequent confusion was between *airplane* and *bird*: 134 of 1,500 test images for the SVM, 204 for KNN and 107 for the CNN were mistakes between these two classes. Automobile was recognised best by all models (F1 between 0.88 and 0.91). A plausible reason is that automobiles are rigid objects with many straight edges and sharp corners, producing about 1.4–1.7 times as many Canny edge pixels as birds or airplanes (Section 9.1), while airplanes and birds are often small, smoothly outlined objects on a plain sky or similar background, which look alike at 32×32 resolution.
+**Where were the errors?** For every model the most frequent confusion was between *airplane* and *bird*: 125 of 1,500 test images for the SVM, 227 for KNN and 106 for the CNN were mistakes between these two classes. Automobile was recognised best by all models (F1 between 0.87 and 0.92). A plausible reason is that automobiles are rigid objects with many straight edges and sharp corners, producing about 1.4–1.7 times as many Canny edge pixels as birds or airplanes (Section 9.1), while airplanes and birds are often small, smoothly outlined objects on a plain sky or similar background, which look alike at 32×32 resolution.
 
-**How did preprocessing and edge information affect classification?** (1) Gaussian blur made no measurable difference: 84.73 % without blur versus 84.67 % with blur, which is a difference of a single test image. The HOG descriptor already smooths gradient information through its cell histograms and block normalisation, so extra blurring adds little, although it remains useful for the edge-detection figures where noise would otherwise dominate. (2) HOG computed on the *binary Canny edge map* reached 82.33 %, only 2.4 percentage points below HOG on the grayscale image, even though the edge map contains only black and white pixels and discards almost all intensity information. This shows that a large part of the discriminative information in these images is carried by the **position and direction of edges**, which supports the central idea of Lab 9. The remaining gap indicates that edge maps discard useful information such as smooth shading and gradient strength. (3) The edge detector comparison (Section 9.1) showed that Canny gives the cleanest outlines, Sobel the most informative graded strength and the Laplacian the noisiest response, in agreement with the theory in Section 6.
+**How did preprocessing and edge information affect classification?** (1) Gaussian blur did not help: the SVM reached 85.47 % without blur and 84.73 % with blur, a difference of 11 test images, which is small compared with the sampling uncertainty. The HOG descriptor already smooths gradient information through its cell histograms and block normalisation, so extra blurring adds little, although it remains useful for the edge-detection figures where noise would otherwise dominate. (2) HOG computed on the *binary Canny edge map* reached 82.47 %, 3.0 percentage points below HOG on the grayscale image, even though the edge map contains only black and white pixels and discards almost all intensity information. This shows that a large part of the discriminative information in these images is carried by the **position and direction of edges**, which supports the central idea of Lab 9. The remaining gap indicates that edge maps discard useful information such as smooth shading and gradient strength. (3) The edge detector comparison (Section 9.1) showed that Canny gives clean binary outlines, Sobel graded edge strength and the Laplacian the noisiest response, in agreement with the theory in Section 6.
 
-**Traditional machine learning versus deep learning in practice.** The HOG + SVM pipeline came within about two points of the CNN while needing no special hardware and being easy to inspect (Figure 5). However, the CNN needed no hand-designed features and could be improved further with more data or augmentation, whereas the quality of the HOG pipeline depends on choices made by the designer.
+**Traditional machine learning versus deep learning in practice.** The HOG + SVM pipeline came within about three points of the CNN while being easy to inspect (Figure 5). The CNN needed no hand-designed features and could be improved further with more data or augmentation, whereas the quality of the HOG pipeline depends on choices made by the designer.
 
 ## 15. Limitations
 
 1. **Small, simple scenario.** Only three classes, 4,500 training images and 32×32 pixel images were used. Results do not automatically transfer to all ten CIFAR-10 classes, to higher resolution images or to real-world conditions.
-2. **Single run and single split.** Each model was trained once with one random seed and evaluated on one test set. We did not measure the variation between seeds, so small differences (such as CNN versus SVM) are not reliable.
+2. **Single run and single split.** Each model was trained once with one random seed and evaluated on one test set. We did not measure the variation between seeds, so small differences should be interpreted with caution.
 3. **Ablation on the test set.** The ablation in Table 9 was evaluated on the test set and used a fixed C = 10 without tuning for each feature set. The main pipeline was chosen *before* this study, so the test set was not used to select the final model, but the ablation numbers should be treated as descriptive.
-4. **Small hyper-parameter grids.** The best values (C = 10, k = 9) lie at the limit of the searched ranges; the HOG settings (cell size, orientations) and the CNN architecture were not tuned.
+4. **Small hyper-parameter grids.** The best SVM value (C = 10) lies at the limit of the searched range; the HOG settings (cell size, orientations) and the CNN architecture were not tuned.
 5. **Unequal training data.** The CNN was trained on 3,825 images (85 % of the training set, the rest being used for validation), the SVM and KNN on all 4,500.
-6. **No data augmentation, no regularisation search for the CNN**, which over-fitted after about 7–11 epochs.
-7. **Data source.** The reported results were obtained from a JPEG copy of CIFAR-10 (Section 7). Using the official lossless files via Keras may change the numbers slightly.
-8. **Edge thresholds.** Canny thresholds were set automatically with Otsu's method; other threshold rules (a median-based rule was tried first and gave visibly incomplete outlines on bright backgrounds) would produce different edge maps.
+6. **No data augmentation, no regularisation search for the CNN**, which showed over-fitting in the later epochs.
+7. **One computing environment.** Results were obtained on Google Colab; other hardware or library versions may give slightly different numbers.
+8. **Edge thresholds.** Canny thresholds were set automatically with Otsu's method; other threshold rules would produce different edge maps.
 9. **Macro-averaged metrics on a balanced test set.** Because the test classes are equally sized, recall equals accuracy; on imbalanced data the metrics would differ and more care would be needed.
 
-**Possible improvements:** use all ten classes and the full dataset; repeat experiments over several seeds and report mean ± standard deviation; use cross-validation or McNemar's test; widen the grids (larger C, larger k, other HOG parameters); add colour features to HOG; apply data augmentation (flips, shifts), batch normalisation or transfer learning with a pre-trained network; and evaluate on higher-resolution images where edge detectors are more reliable.
+**Possible improvements:** use all ten classes and the full dataset; repeat experiments over several seeds and report mean ± standard deviation; use McNemar's test; widen the grids (larger C, other HOG parameters); add colour features to HOG; apply data augmentation (flips, shifts), batch normalisation or transfer learning with a pre-trained network; and evaluate on higher-resolution images where edge detectors are more reliable.
 
 ## 16. Conclusion
 
-We implemented and compared three edge detectors (Canny, Sobel, Laplacian) and three classifiers on a three-class CIFAR-10 subset. Canny produced the cleanest edge maps, Sobel the most informative graded edge strengths and the Laplacian the noisiest results. A HOG + SVM pipeline reached 84.67 % test accuracy, KNN 78.60 % and a small CNN 86.93 %. A classifier using only the binary Canny edge map still reached 82.33 %, showing that edge structure carries most of the information needed to separate these classes, while Gaussian blurring did not change the SVM result. The most common mistake of all models was confusing airplanes with birds. The CNN's advantage over the SVM was small compared with the uncertainty of a single run, so the main practical conclusion is that, on small datasets, carefully designed edge-based features with a classical classifier are competitive with a basic CNN, while the CNN has more room for improvement with more data and augmentation. All results are reproducible with `python main.py` and the fixed random seed.
+We implemented and compared three edge detectors (Canny, Sobel, Laplacian) and three classifiers on a three-class CIFAR-10 subset. Canny produced clean binary edge maps, Sobel graded edge strengths and the Laplacian the noisiest results. A HOG + SVM pipeline reached 84.73 % test accuracy, KNN 76.20 % and a small CNN 87.87 %. A classifier using only the binary Canny edge map still reached 82.47 %, showing that edge structure carries much of the information needed to separate these classes, while Gaussian blurring did not improve the SVM result. The most common mistake of all models was confusing airplanes with birds. The CNN's advantage over the SVM was modest, so the main practical conclusion is that, on small datasets, edge-based features with a classical classifier are competitive with a basic CNN, while the CNN has more room for improvement with more data and augmentation. The experiment can be repeated with `python main.py` and the fixed random seed.
 
 ## References
 
@@ -427,7 +425,5 @@ van der Walt, S., Schönberger, J. L., Nunez-Iglesias, J., et al. (2014). scikit
 Abadi, M., Barham, P., Chen, J., et al. (2016). TensorFlow: A system for large-scale machine learning. *12th USENIX Symposium on Operating Systems Design and Implementation (OSDI)*, 265–283.
 
 Bradski, G. (2000). The OpenCV library. *Dr. Dobb's Journal of Software Tools*.
-
-YoongiKim. (n.d.). *CIFAR-10-images* [Data repository]. GitHub. https://github.com/YoongiKim/CIFAR-10-images (JPEG copy of CIFAR-10 used for the reported run).
 
 *Before submission, please verify every reference against your own library or Google Scholar, adjust the citation style required by your instructor, and add any course textbook (Chapter 8) that your instructor expects you to cite.*
