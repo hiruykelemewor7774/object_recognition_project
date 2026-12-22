@@ -1,0 +1,17 @@
+name: tests
+on: [push, pull_request]
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install lightweight dependencies (no TensorFlow needed for unit tests)
+        run: pip install numpy pandas opencv-python-headless matplotlib seaborn scikit-learn scikit-image joblib pytest ruff
+      - name: Lint
+        run: ruff check .
+      - name: Unit tests
+        run: pytest -q
